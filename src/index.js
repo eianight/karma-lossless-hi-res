@@ -40,10 +40,32 @@ status, headers: {"Content-Type":"application/json; charset=utf-8","Access-Contr
 });
 }
 function licenseURL(x) {
-for (const s of (Array.isArray(x) ? x : [x])) {
-if (/^https?://creativecommons.org/(?:licenses/(?:by|by-sa)/\d(?:.\d)?(?:/[a-z-]+)?/?|publicdomain/(?:zero|mark)/1.0/?)$/i.test(clean(s))) return clean(s);
-}
-return null;
+  for (const s of (Array.isArray(x) ? x : [x])) {
+    try {
+      const u = new URL(String(s).trim());
+
+      if (!["http:", "https:"].includes(u.protocol)) continue;
+      if (u.hostname !== "creativecommons.org") continue;
+
+      const p = u.pathname.split("/").filter(Boolean);
+
+      if (p[0] === "licenses" &&
+          ["by", "by-sa"].includes(p[1]) &&
+          p[2]) {
+        return u.href;
+      }
+
+      if (p[0] === "publicdomain" &&
+          ["zero", "mark"].includes(p[1]) &&
+          p[2] === "1.0") {
+        return u.href;
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return null;
 }
 async function getJSON(url, timeout = 4500) {
 const r = await fetch(url, {headers, signal: AbortSignal.timeout(timeout)});
